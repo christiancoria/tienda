@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+  <meta charset="UTF-8">
+  <title>Tienda Virtual</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background: #f4f6f9;
+      color: #333;
+    }
+    header {
+      background: #4F46E5;
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; }
+    .filtros {
+      display: flex;
+      gap: 1rem;
+      margin: 1rem;
+      justify-content: center;
+    }
+    input, select {
+      padding: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .contenedor {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      padding: 1rem;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+    }
+    .info {
+      padding: 1rem;
+      flex-grow: 1;
+    }
+    .info h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
+    }
+    .info p { margin: 0.25rem 0; }
+    .card button {
+      background: #4F46E5;
+      color: white;
+      border: none;
+      padding: 0.7rem;
+      font-size: 1rem;
+      cursor: pointer;
+      border-radius: 0 0 12px 12px;
+      transition: background 0.3s;
+    }
+    .card button:hover { background: #3730A3; }
+    
+    /* Botón flotante carrito */
+    #btnCarrito {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #4F46E5;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: transform 0.2s;
+    }
+    #btnCarrito:hover { transform: scale(1.1); }
+
+    /* Carrito lateral */
+    #carrito {
+      position: fixed;
+      right: -320px;
+      top: 0;
+      width: 300px;
+      height: 100%;
+      background: white;
+      box-shadow: -4px 0 10px rgba(0,0,0,0.2);
+      padding: 1rem;
+      overflow-y: auto;
+      transition: right 0.3s ease;
+      z-index: 1000;
+    }
+    #carrito.abierto { right: 0; }
+    #carrito h2 { margin-top: 0; }
+    .item-carrito {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+    .item-carrito button {
+      background: red;
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 6px;
+    }
+    .total {
+      margin-top: 1rem;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+  </style>
+
+
+
+<header>
+  <h1>🛒 Tienda Virtual</h1>
+</header>
+
+<div class="filtros">
+  <input type="text" id="buscar" placeholder="Buscar producto...">
+  <select id="categoria">
+    <option value="todos">Todas las categorías</option>
+  </select>
+</div>
+
+<div class="contenedor" id="productos"></div>
+
+<!-- Carrito lateral -->
+<div id="carrito">
+  <h2>Carrito</h2>
+  <div id="listaCarrito"></div>
+  <p class="total">Total: $<span id="total">0.00</span></p>
+</div>
+
+<!-- Botón flotante -->
+<button id="btnCarrito">🛒</button>
+
+<script>
+
+
+var productos = [
+  ["P001", "Auriculares inalámbricos Bluetooth", 15.99, true, "https://images.bidcom.com.ar/resize?src=https://static.bidcom.com.ar/publicacionesML/productos/ABLUE171/1000x1000-ABLUE171-A.jpg&h=400&q=100", "Electrónica"],
+  ["P002", "Reloj inteligente deportivo", 22.50, true, "https://static.bidcom.com.ar/publicacionesML/productos/REL00205/1000x1000-REL00205.jpg", "Electrónica"],
+  ["P003", "Mini proyector portátil", 65.00, false, "https://m.media-amazon.com/images/I/61nyENEM6VL.jpg", "Electrónica"],
+  ["P004", "Lámpara LED táctil recargable", 11.75, true, "https://images.fravega.com/f500/b911db6329f0c87b847763416e3edf77.jpg", "Hogar"],
+  ["P005", "Juego de sábanas de microfibra", 28.90, true, "https://http2.mlstatic.com/D_NQ_NP_849290-MLA75120793912_032024-O.webp", "Hogar"],
+  ["P006", "Mochila antirrobo con puerto USB", 31.40, true, "https://images.bidcom.com.ar/resize?src=https://static.bidcom.com.ar/publicacionesML/productos/MOCH020X/1000x1000-MOCH020A.jpg&h=400&q=100", "Moda"],
+  ["P007", "Set de brochas de maquillaje", 12.20, true, "https://acdn-us.mitiendanube.com/stores/426/663/products/hf956f2f618dc4847bca5245c0de23380z1-5c096f6853730d446b15993332253178-480-0.jpg", "Belleza"],
+  ["P008", "Plancha de pelo profesional", 19.99, false, "https://d22fxaf9t8d39k.cloudfront.net/72bb9e7a5d02c99338a2f6cb4324d550a6ff290cdbefabd3b960e10f7905dd9c243694.jpg", "Belleza"],
+  ["P009", "Freidora de aire 4L", 49.90, false, "https://authogar.vtexassets.com/arquivos/ids/212628-800-auto?v=638679565295870000&width=800&height=auto&aspect=true", "Electrodomésticos"],
+  ["P010", "Cámara de seguridad WiFi 1080p", 25.60, true, "https://http2.mlstatic.com/D_NQ_NP_889297-MLA88919821757_072025-O.webp", "Electrónica"],
+  ["P011", "Cargador inalámbrico rápido", 9.50, true, "https://i.blogs.es/663ac6/base-anker/450_1000.jpg", "Electrónica"],
+  ["P012", "Auriculares con cancelación de ruido", 35.99, true, "https://m.media-amazon.com/images/I/61RbyY84iAL._AC_SL1500_.jpg", "Electrónica"],
+  ["P013", "Zapatillas deportivas unisex", 21.80, true, "https://http2.mlstatic.com/D_NQ_NP_622270-MLA81859159340_012025-O.webp", "Moda"],
+  ["P015", "Set de ollas de acero inoxidable (5 piezas)", 59.90, false, "https://http2.mlstatic.com/D_NQ_NP_853937-MLA82605837494_032025-O.webp", "Hogar"],
+  ["P016", "Parlante Bluetooth portátil", 17.40, true, "https://www.coopehogar.coop/media/ch/publico/articulos/3/b/a/3baa09ef9ada408fda432cc9303010e6", "Electrónica"],
+  ["P017", "Cámara deportiva 4K sumergible", 39.90, true, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLdM4_tKC-6n8yu-vgbnHEXGT2J27HpsPbhg&s", "Electrónica"],
+  ["P018", "Espejo LED con aumento", 13.80, true, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdBzduWTe9j0G05moECf0hiQsrdb2QZKLjGQ&s", "Belleza"],
+  ["P019", "Robot aspirador inteligente", 129.00, false, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXDn4ksd2N60eD07fXSwuEwmgK9ashkfCf3A&s", "Electrodomésticos"],
+  ["P020", "Set de cuchillos de cocina (6 piezas)", 26.90, true, "https://images.fravega.com/f300/ce2147e3a676e8433e1fb67ae3df2f24.jpg", "Hogar"],
+  ["P021", "Teclado mecánico retroiluminado", 42.99, false, "https://http2.mlstatic.com/D_NQ_NP_737006-MLA43470505128_092020-O.webp", "Electrónica"],
+  ["P022", "Mouse gamer RGB", 15.50, true, "https://www.xt-pc.com.ar/img/productos/14/MOU998.jpg", "Electrónica"],
+  ["P023", "Pulsera inteligente de fitness", 18.40, true, "https://http2.mlstatic.com/D_NQ_NP_909092-MLA48949025992_012022-O.webp", "Electrónica"],
+  ["P024", "Ventilador USB silencioso", 12.30, true, "https://http2.mlstatic.com/D_NQ_NP_632249-MLA73262735047_122023-O.webp", "Electrodomésticos"],
+  ["P025", "Juego de toallas suaves (3 piezas)", 19.90, true, "https://acdn-us.mitiendanube.com/stores/004/218/565/products/6-161c21fcfe71bf5cf517335028263028-1024-1024.png", "Hogar"],
+  ["P026", "Collar de acero inoxidable", 8.70, true, "https://ar.isadoraonline.com/media/catalog/product/4/9/49969101_0_1_20220519210345.jpg?quality=75&bg-color=255,255,255&fit=bounds&height=985&width=770&canvas=770:985", "Accesorios"],
+  ["P027", "Set de anillos ajustables", 6.50, true, "https://http2.mlstatic.com/D_NQ_NP_808699-MLA53595272446_022023-O.webp", "Accesorios"],
+  ["P028", "Bolso de mano elegante", 24.60, true, "https://http2.mlstatic.com/D_NQ_NP_628160-MLA88771059738_082025-O.webp", "Moda"],
+  ["P029", "Rizador de cabello automático", 27.50, false, "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ59EXYdWT7EfWK6q4kEFTO9hOQjK6Qf96PUA&s", "Belleza"],
+  ["P030", "Planta artificial decorativa", 9.90, true, "https://http2.mlstatic.com/D_NQ_NP_877912-MLA49470906430_032022-O.webp", "Hogar"],
+  ["P031", "Set de accesorios para celular", 12.99, true, "https://img.kwcdn.com/product/accesorios1.jpg", "Electrónica"],
+  ["P032", "Auriculares deportivos resistentes al sudor", 14.50, true, "https://img.kwcdn.com/product/auriculares3.jpg", "Electrónica"],
+  ["P033", "Lentes de sol polarizados", 15.99, true, "https://img.kwcdn.com/product/lentes1.jpg", "Accesorios"],
+  ["P034", "Sombrero de verano unisex", 9.50, true, "https://img.kwcdn.com/product/sombrero1.jpg", "Moda"],
+  ["P035", "Bufanda de lana suave", 11.90, true, "https://img.kwcdn.com/product/bufanda1.jpg", "Moda"],
+  ["P036", "Chaqueta acolchada para invierno", 39.90, false, "https://img.kwcdn.com/product/chaqueta2.jpg", "Moda"],
+  ["P037", "Set de utensilios de cocina de silicona", 17.50, true, "https://img.kwcdn.com/product/utensilios1.jpg", "Cocina"],
+  ["P038", "Sartén antiadherente 28cm", 22.50, true, "https://img.kwcdn.com/product/sarten1.jpg", "Cocina"],
+  ["P039", "Hervidor eléctrico 1.7L", 18.90, true, "https://img.kwcdn.com/product/hervidor1.jpg", "Electrodomésticos"],
+  ["P040", "Cafetera italiana 6 tazas", 16.99, true, "https://img.kwcdn.com/product/cafetera1.jpg", "Cocina"],
+  ["P041", "Reloj analógico minimalista", 19.50, true, "https://img.kwcdn.com/product/reloj2.jpg", "Accesorios"],
+  ["P042", "Pulsera deportiva de silicona", 7.99, true, "https://img.kwcdn.com/product/pulsera2.jpg", "Accesorios"],
+  ["P043", "Set de joyería para mujer", 14.99, true, "https://img.kwcdn.com/product/joyeria1.jpg", "Joyería"],
+  ["P044", "Anillo de plata con piedras", 12.50, true, "https://img.kwcdn.com/product/anillo2.jpg", "Joyería"],
+  ["P045", "Collar con colgante elegante", 11.90, true, "https://img.kwcdn.com/product/collar2.jpg", "Joyería"],
+  ["P046", "Auriculares gaming con micrófono", 29.99, true, "https://img.kwcdn.com/product/auriculares4.jpg", "Electrónica"],
+  ["P047", "Teclado inalámbrico compacto", 24.50, true, "https://img.kwcdn.com/product/teclado2.jpg", "Electrónica"],
+  ["P048", "Mouse inalámbrico ergonómico", 15.99, true, "https://img.kwcdn.com/product/mouse2.jpg", "Electrónica"],
+  ["P049", "Altavoz Bluetooth portátil", 21.50, true, "https://img.kwcdn.com/product/parlante2.jpg", "Electrónica"],
+  ["P050", "Mini nevera portátil 4L", 45.99, false, "https://img.kwcdn.com/product/nevera1.jpg", "Electrodomésticos"],
+  ["P051", "Alfombra moderna para sala", 32.99, true, "https://img.kwcdn.com/product/alfombra1.jpg", "Hogar"],
+  ["P052", "Cojín decorativo suave", 9.99, true, "https://img.kwcdn.com/product/cojin1.jpg", "Hogar"],
+  ["P053", "Espejo de maquillaje con luz LED", 13.50, true, "https://img.kwcdn.com/product/espejo2.jpg", "Belleza"],
+  ["P054", "Secador de pelo iónico", 27.50, false, "https://img.kwcdn.com/product/secador1.jpg", "Belleza"],
+  ["P055", "Kit de manicura profesional", 18.99, true, "https://img.kwcdn.com/product/manicura1.jpg", "Belleza"],
+  ["P056", "Bolso tipo bandolera", 22.50, true, "https://img.kwcdn.com/product/bolso2.jpg", "Moda"],
+  ["P057", "Cartera pequeña para mujer", 14.99, true, "https://img.kwcdn.com/product/cartera1.jpg", "Moda"],
+  ["P058", "Zapatos casuales de hombre", 29.99, false, "https://img.kwcdn.com/product/zapatos1.jpg", "Moda"],
+  ["P059", "Zapatillas running unisex", 25.50, true, "https://img.kwcdn.com/product/zapatillas2.jpg", "Moda"],
+  ["P060", "Campera de invierno acolchada", 49.99, false, "https://img.kwcdn.com/product/chaqueta3.jpg", "Moda"],
+  ["P061", "Set de ollas antiadherentes 5 piezas", 55.99, false, "https://img.kwcdn.com/product/ollas2.jpg", "Cocina"],
+  ["P062", "Sartén antiadherente 24cm", 18.50, true, "https://img.kwcdn.com/product/sarten2.jpg", "Cocina"],
+  ["P063", "Hervidor eléctrico 1.5L", 16.99, true, "https://img.kwcdn.com/product/hervidor2.jpg", "Electrodomésticos"],
+  ["P064", "Cafetera de goteo 12 tazas", 39.50, false, "https://img.kwcdn.com/product/cafetera2.jpg", "Cocina"],
+  ["P065", "Reloj digital deportivo", 21.99, true, "https://img.kwcdn.com/product/reloj3.jpg", "Accesorios"],
+  ["P066", "Pulsera fitness inteligente", 12.50, true, "https://img.kwcdn.com/product/pulsera3.jpg", "Accesorios"],
+  ["P067", "Set de anillos minimalistas", 9.99, true, "https://img.kwcdn.com/product/anillos2.jpg", "Joyería"],
+  ["P068", "Collar con dije de estrella", 10.50, true, "https://img.kwcdn.com/product/collar3.jpg", "Joyería"],
+  ["P069", "Auriculares over-ear con Bluetooth", 32.99, true, "https://img.kwcdn.com/product/auriculares5.jpg", "Electrónica"],
+  ["P070", "Teclado mecánico gamer", 49.50, false, "https://img.kwcdn.com/product/teclado3.jpg", "Electrónica"],
+  ["P071", "Mouse gaming RGB avanzado", 22.99, true, "https://img.kwcdn.com/product/mouse3.jpg", "Electrónica"],
+  ["P072", "Altavoz portátil sumergible", 29.50, true, "https://img.kwcdn.com/product/parlante3.jpg", "Electrónica"],
+  ["P073", "Mini nevera 6L", 52.99, false, "https://img.kwcdn.com/product/nevera2.jpg", "Electrodomésticos"],
+  ["P074", "Alfombra decorativa 120x160cm", 36.99, true, "https://img.kwcdn.com/product/alfombra2.jpg", "Hogar"],
+  ["P075", "Cojín relleno de fibra", 11.50, true, "https://img.kwcdn.com/product/cojin2.jpg", "Hogar"],
+  ["P076", "Espejo LED portátil", 14.99, true, "https://img.kwcdn.com/product/espejo3.jpg", "Belleza"],
+  ["P077", "Secador de cabello plegable", 24.50, false, "https://img.kwcdn.com/product/secador2.jpg", "Belleza"],
+  ["P078", "Set de esmaltes de uñas 12 piezas", 13.99, true, "https://img.kwcdn.com/product/esmaltes1.jpg", "Belleza"],
+  ["P079", "Bolso bandolera de cuero sintético", 26.50, true, "https://img.kwcdn.com/product/bolso3.jpg", "Moda"],
+  ["P080", "Cartera con múltiples compartimentos", 18.99, true, "https://img.kwcdn.com/product/cartera2.jpg", "Moda"],
+  ["P081", "Zapatos deportivos running hombre", 33.50, false, "https://img.kwcdn.com/product/zapatos2.jpg", "Moda"],
+  ["P082", "Zapatillas deportivas mujer", 29.50, true, "https://img.kwcdn.com/product/zapatillas3.jpg", "Moda"],
+  ["P083", "Campera cortaviento ligera", 44.99, false, "https://img.kwcdn.com/product/chaqueta4.jpg", "Moda"],
+  ["P084", "Set de ollas 7 piezas antiadherentes", 62.50, false, "https://img.kwcdn.com/product/ollas3.jpg", "Cocina"],
+  ["P085", "Sartén de cerámica 26cm", 20.99, true, "https://img.kwcdn.com/product/sarten3.jpg", "Cocina"],
+  ["P086", "Hervidor eléctrico rápido", 18.50, true, "https://img.kwcdn.com/product/hervidor3.jpg", "Electrodomésticos"],
+  ["P087", "Cafetera italiana 6 tazas", 17.99, true, "https://img.kwcdn.com/product/cafetera3.jpg", "Cocina"],
+  ["P088", "Reloj analógico clásico", 23.50, true, "https://img.kwcdn.com/product/reloj4.jpg", "Accesorios"],
+  ["P089", "Pulsera deportiva resistente al agua", 13.50, true, "https://img.kwcdn.com/product/pulsera4.jpg", "Accesorios"],
+  ["P090", "Set de anillos de acero inoxidable", 10.99, true, "https://img.kwcdn.com/product/anillos3.jpg", "Joyería"],
+  ["P091", "Collar elegante con dije", 12.50, true, "https://img.kwcdn.com/product/collar4.jpg", "Joyería"],
+  ["P092", "Auriculares inalámbricos tipo botón", 25.50, true, "https://img.kwcdn.com/product/auriculares6.jpg", "Electrónica"],
+  ["P093", "Teclado inalámbrico con touchpad", 35.50, false, "https://img.kwcdn.com/product/teclado4.jpg", "Electrónica"],
+  ["P094", "Mouse óptico ergonómico", 14.99, true, "https://img.kwcdn.com/product/mouse4.jpg", "Electrónica"],
+  ["P095", "Altavoz portátil Bluetooth", 19.99, true, "https://img.kwcdn.com/product/parlante4.jpg", "Electrónica"],
+  ["P096", "Mini nevera portátil 8L", 59.99, false, "https://img.kwcdn.com/product/nevera3.jpg", "Electrodomésticos"],
+  ["P097", "Alfombra suave decorativa", 34.50, true, "https://img.kwcdn.com/product/alfombra3.jpg", "Hogar"],
+  ["P098", "Cojín de espuma viscoelástica", 13.99, true, "https://img.kwcdn.com/product/cojin3.jpg", "Hogar"],
+  ["P099", "Espejo cosmético con luz LED", 15.99, true, "https://img.kwcdn.com/product/espejo4.jpg", "Belleza"],
+  ["P100", "Secador de cabello profesional iónico", 29.50, false, "https://img.kwcdn.com/product/secador3.jpg", "Belleza"]
+];
+  const contenedor = document.getElementById("productos");
+  const buscarInput = document.getElementById("buscar");
+  const categoriaSelect = document.getElementById("categoria");
+  const listaCarrito = document.getElementById("listaCarrito");
+  const totalSpan = document.getElementById("total");
+  const carritoDiv = document.getElementById("carrito");
+  const btnCarrito = document.getElementById("btnCarrito");
+
+  let carrito = [];
+
+  // Llenar select con categorías únicas
+  const categorias = ["todos", ...new Set(productos.map(p => p[5]))];
+  categorias.forEach(cat => {
+    let opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    categoriaSelect.appendChild(opt);
+  });
+
+  // Mostrar productos
+  function mostrarProductos(filtro = "", categoria = "todos") {
+    contenedor.innerHTML = "";
+    productos.forEach(p => {
+      if ((p[1].toLowerCase().includes(filtro.toLowerCase())) &&
+          (categoria === "todos" || p[5] === categoria)) {
+        
+        let card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${p[4]}" alt="${p[1]}">
+          <div class="info">
+            <h3>${p[1]}</h3>
+            <p><strong>$${p[2].toFixed(2)}</strong></p>
+            <p>${p[3] ? "Disponible" : "Sin stock"}</p>
+          </div>
+          <button ${!p[3] ? "disabled" : ""}>Agregar</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => agregarAlCarrito(p));
+        contenedor.appendChild(card);
+      }
+    });
+  }
+
+  function agregarAlCarrito(prod) {
+    carrito.push(prod);
+    renderCarrito();
+  }
+
+  function eliminarDelCarrito(index) {
+    carrito.splice(index, 1);
+    renderCarrito();
+  }
+
+  function renderCarrito() {
+    listaCarrito.innerHTML = "";
+    let total = 0;
+    carrito.forEach((p, i) => {
+      total += p[2];
+      let item = document.createElement("div");
+      item.className = "item-carrito";
+      item.innerHTML = `
+        <span>${p[1]} - $${p[2].toFixed(2)}</span>
+        <button onclick="eliminarDelCarrito(${i})">x</button>
+      `;
+      listaCarrito.appendChild(item);
+    });
+    totalSpan.textContent = total.toFixed(2);
+  }
+
+  // Filtros
+  buscarInput.addEventListener("input", () => {
+    mostrarProductos(buscarInput.value, categoriaSelect.value);
+  });
+  categoriaSelect.addEventListener("change", () => {
+    mostrarProductos(buscarInput.value, categoriaSelect.value);
+  });
+
+  // Botón carrito
+  btnCarrito.addEventListener("click", () => {
+    carritoDiv.classList.toggle("abierto");
+  });
+
+  // Inicial
+  mostrarProductos();
+  window.eliminarDelCarrito = eliminarDelCarrito;
+</script>
+
+
+<script src="./script.js"></script></body></html>
